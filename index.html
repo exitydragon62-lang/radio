@@ -9,96 +9,97 @@
 <meta name="description" content="Chat por internet ou por sinal de rádio (LoRa).">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230e7c6b'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M20 24a12 12 0 0 0 0 16M44 24a12 12 0 0 1 0 16'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='5' fill='%23fff'/%3E%3C/svg%3E">
 <title>RadioChat</title>
-<meta name="claude:search" content="App de chat que envia mensagens por internet (WebSocket) ou por sinal de rádio (módulo LoRa via porta serial). Mostra o estado de cada canal, histórico de mensagens e escolha de rota. Parecido com Meshtastic ou um WhatsApp com antena.">
 <style>
-:root{--bg:#eef2f5;--pn:#fff;--ink:#0f1c27;--mute:#5b6b79;--line:#dbe3e9;--me:#0e7c6b;--meink:#fff;--them:#fff;--net:#2563eb;--rf:#d97706;--ok:#16a34a;--bad:#c62828;--dot:#cfd9e0}
-@media(prefers-color-scheme:dark){:root{--bg:#0c1319;--pn:#141d25;--ink:#e6edf2;--mute:#8ea0ae;--line:#223039;--me:#0f8070;--them:#1a252e;--net:#6ea8ff;--rf:#f5a84a;--ok:#4ade80;--dot:#1b2831}}
-*{box-sizing:border-box}
-html{height:100%;background:var(--bg)}
-body{height:100%;height:100dvh;margin:0 auto;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;max-width:780px;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.4 ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif;padding-top:env(safe-area-inset-top);border-inline:1px solid var(--line)}
-button,select,input{font:inherit;color:inherit}
-button{border:1px solid var(--line);background:var(--pn);border-radius:12px;padding:9px 14px;cursor:pointer;min-height:40px}
-button{touch-action:manipulation}
-button:active{transform:scale(.97)}
-button:disabled{opacity:.5;cursor:not-allowed}
-#btCts{position:relative}
-#btCts:not([data-n="0"])::after{content:attr(data-n);position:absolute;top:-5px;right:-5px;background:var(--rf);color:#000;border-radius:99px;font-size:11px;font-weight:700;padding:0 6px}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--net);outline-offset:2px}
-button.pri{background:var(--me);color:var(--meink);border-color:var(--me);font-weight:600}
-input,select{border:1px solid var(--line);background:var(--pn);border-radius:12px;padding:10px 12px;min-width:0;min-height:44px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.err{color:var(--bad);font-size:13px;min-height:1.2em}
-.fld{display:grid;gap:4px;font-size:13px;color:var(--mute)}
-header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--pn);border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:8px;font-size:17px;flex:1}
-.logo{width:34px;height:34px;color:var(--me);flex:none}
-.chips{display:flex;gap:6px}
-.chip{display:flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:99px;background:var(--bg);color:var(--mute)}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--bad)}
-.chip.on{color:var(--ink)}
-.chip.on .dot{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
-.icon{width:42px;padding:0;display:grid;place-items:center;flex:none}
-.icon svg{width:20px;height:20px}
-#bar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--pn);border-bottom:1px solid var(--line)}
-.tt{min-width:0;display:grid}
-.tt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tt small{color:var(--mute);font-size:12px}
-.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
-.av.grp{background:var(--me)!important}
-.av.big{width:56px;height:56px;font-size:22px}
-#log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px;display:flex;flex-direction:column;gap:6px;background-image:radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:18px 18px}
-.m{max-width:80%;padding:8px 12px 6px;border-radius:18px 18px 18px 6px;background:var(--them);border:1px solid var(--line);align-self:flex-start;overflow-wrap:anywhere}
-.m.me{background:var(--me);color:var(--meink);border-color:var(--me);border-radius:18px 18px 6px 18px;align-self:flex-end}
-.who{font-size:12px;font-weight:700;margin-bottom:1px}
-.meta{font-size:11px;margin-top:2px;text-align:right;color:var(--mute)}
-.m.me .meta{color:inherit;opacity:.9}
-.meta::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;background:var(--net)}
-.meta.rf::before{background:var(--rf)}
-.m.me .meta::before{box-shadow:0 0 0 1.5px #fff}
-.sys{align-self:center;font-size:12px;color:var(--mute);background:var(--pn);border:1px solid var(--line);border-radius:99px;padding:4px 12px;text-align:center;max-width:90%}
-#f{padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:var(--pn);border-top:1px solid var(--line);display:grid;gap:6px}
-.routeRow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
-.routeRow select{min-height:32px;padding:2px 10px;font-size:13px;border-radius:99px}
-.inp{display:flex;gap:8px}
-.inp input{flex:1;border-radius:99px;padding-inline:16px}
-.send{width:46px;height:46px;border-radius:50%;padding:0;display:grid;place-items:center;flex:none}
-.send svg{width:20px;height:20px}
-#ctScreen,#panel{display:none;flex:1;overflow-y:auto;padding:14px;flex-direction:column;gap:12px}
-body.in.cts:not(.set) #ctScreen,body.in.set #panel{display:flex}
-body:not(.in) header,body:not(.in) #bar,body:not(.in) #log,body:not(.in) #f,body.cts #log,body.cts #f,body.cts #bar,body.set #log,body.set #f,body.set #bar{display:none}
-body.in #auth{display:none}
-.top{justify-content:space-between}
-.top b{font-size:20px}
-#ctScreen .row input{flex:1}
-.ct{display:flex;gap:8px}
-.ctb{flex:1;display:flex;align-items:center;gap:12px;text-align:left;position:relative;padding:10px 48px 10px 12px;border-radius:16px;min-height:62px}
-.cttx{display:grid;min-width:0}
-.ctt{font-weight:600}
-.ctsub{font-size:12px;color:var(--mute)}
-.bdg{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:var(--rf);color:#000;border-radius:99px;font-size:12px;font-weight:700;padding:1px 8px}
-.sec{background:var(--pn);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px}
-.sec h2{font-size:16px;margin:0}
-.sec p{margin:0;font-size:13px;color:var(--mute)}
-.inl{display:flex;gap:12px;align-items:center}
-.idbox{font-size:18px;font-weight:700}
-#auth{flex:1;overflow:hidden auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:28px 20px}
-.hero{position:relative;display:grid;justify-items:center;text-align:center;gap:6px;max-width:340px}
-.hero .logo{width:72px;height:72px;position:relative;z-index:1}
-.hero h1{margin:6px 0 0;font-size:30px}
-.hero p{margin:0;color:var(--mute);font-size:14px}
-.waves{position:absolute;top:36px;left:50%;width:72px;height:72px;margin:-36px 0 0 -36px}
-.waves i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--me);opacity:0;animation:wv 3.6s ease-out infinite}
-.waves i:nth-child(2){animation-delay:1.2s}
-.waves i:nth-child(3){animation-delay:2.4s}
+#rc{--bg:#eef2f5;--pn:#fff;--ink:#0f1c27;--mute:#5b6b79;--line:#dbe3e9;--me:#0e7c6b;--meink:#fff;--them:#fff;--net:#2563eb;--rf:#d97706;--ok:#16a34a;--bad:#c62828;--dot:#cfd9e0}
+@media(prefers-color-scheme:dark){#rc{--bg:#0c1319;--pn:#141d25;--ink:#e6edf2;--mute:#8ea0ae;--line:#223039;--me:#0f8070;--them:#1a252e;--net:#6ea8ff;--rf:#f5a84a;--ok:#4ade80;--dot:#1b2831}}
+#rc,#rc *{box-sizing:border-box}
+#rc{height:100%;height:100dvh;margin:0 auto;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;max-width:780px;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.4 ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif;padding-top:env(safe-area-inset-top);border-inline:1px solid var(--line)}
+#rc button,#rc select,#rc input{font:inherit;color:inherit}
+#rc button{border:1px solid var(--line);background:var(--pn);border-radius:12px;padding:9px 14px;cursor:pointer;min-height:40px}
+#rc button{touch-action:manipulation}
+#rc button:active{transform:scale(.97)}
+#rc button:disabled{opacity:.5;cursor:not-allowed}
+#rc #btCts{position:relative}
+#rc #btCts:not([data-n="0"])::after{content:attr(data-n);position:absolute;top:-5px;right:-5px;background:var(--rf);color:#000;border-radius:99px;font-size:11px;font-weight:700;padding:0 6px}
+#rc button:focus-visible,#rc input:focus-visible,#rc select:focus-visible{outline:2px solid var(--net);outline-offset:2px}
+#rc button.pri{background:var(--me);color:var(--meink);border-color:var(--me);font-weight:600}
+#rc input,#rc select{border:1px solid var(--line);background:var(--pn);border-radius:12px;padding:10px 12px;min-width:0;min-height:44px}
+#rc .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#rc .err{color:var(--bad);font-size:13px;min-height:1.2em}
+#rc .fld{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+#rc header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--pn);border-bottom:1px solid var(--line)}
+#rc .brand{display:flex;align-items:center;gap:8px;font-size:17px;flex:1}
+#rc .logo{width:34px;height:34px;color:var(--me);flex:none}
+#rc .chips{display:flex;gap:6px}
+#rc .chip{display:flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:99px;background:var(--bg);color:var(--mute)}
+#rc .dot{width:8px;height:8px;border-radius:50%;background:var(--bad)}
+#rc .chip.on{color:var(--ink)}
+#rc .chip.on .dot{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
+#rc .icon{width:42px;padding:0;display:grid;place-items:center;flex:none}
+#rc .icon svg{width:20px;height:20px}
+#rc #bar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--pn);border-bottom:1px solid var(--line)}
+#rc .tt{min-width:0;display:grid}
+#rc .tt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rc .tt small{color:var(--mute);font-size:12px}
+#rc .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+#rc .av.grp{background:var(--me)!important}
+#rc .av.big{width:56px;height:56px;font-size:22px}
+#rc #log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px;display:flex;flex-direction:column;gap:6px;background-image:radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:18px 18px}
+#rc .m{max-width:80%;padding:8px 12px 6px;border-radius:18px 18px 18px 6px;background:var(--them);border:1px solid var(--line);align-self:flex-start;overflow-wrap:anywhere}
+#rc .m.me{background:var(--me);color:var(--meink);border-color:var(--me);border-radius:18px 18px 6px 18px;align-self:flex-end}
+#rc .who{font-size:12px;font-weight:700;margin-bottom:1px}
+#rc .meta{font-size:11px;margin-top:2px;text-align:right;color:var(--mute)}
+#rc .m.me .meta{color:inherit;opacity:.9}
+#rc .meta::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;background:var(--net)}
+#rc .meta.rf::before{background:var(--rf)}
+#rc .m.me .meta::before{box-shadow:0 0 0 1.5px #fff}
+#rc .sys{align-self:center;font-size:12px;color:var(--mute);background:var(--pn);border:1px solid var(--line);border-radius:99px;padding:4px 12px;text-align:center;max-width:90%}
+#rc #f{padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:var(--pn);border-top:1px solid var(--line);display:grid;gap:6px}
+#rc .routeRow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+#rc .routeRow select{min-height:32px;padding:2px 10px;font-size:13px;border-radius:99px}
+#rc .inp{display:flex;gap:8px}
+#rc .inp input{flex:1;border-radius:99px;padding-inline:16px}
+#rc .send{width:46px;height:46px;border-radius:50%;padding:0;display:grid;place-items:center;flex:none}
+#rc .send svg{width:20px;height:20px}
+#rc #ctScreen,#rc #panel{display:none;flex:1;overflow-y:auto;padding:14px;flex-direction:column;gap:12px}
+#rc.in.cts:not(.set) #ctScreen,#rc.in.set #panel{display:flex}
+#rc:not(.in) header,#rc:not(.in) #bar,#rc:not(.in) #log,#rc:not(.in) #f,#rc.cts #log,#rc.cts #f,#rc.cts #bar,#rc.set #log,#rc.set #f,#rc.set #bar{display:none}
+#rc.in #auth{display:none}
+#rc .top{justify-content:space-between}
+#rc .top b{font-size:20px}
+#rc #ctScreen .row input{flex:1}
+#rc .ct{display:flex;gap:8px}
+#rc .ctb{flex:1;display:flex;align-items:center;gap:12px;text-align:left;position:relative;padding:10px 48px 10px 12px;border-radius:16px;min-height:62px}
+#rc .cttx{display:grid;min-width:0}
+#rc .ctt{font-weight:600}
+#rc .ctsub{font-size:12px;color:var(--mute)}
+#rc .bdg{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:var(--rf);color:#000;border-radius:99px;font-size:12px;font-weight:700;padding:1px 8px}
+#rc .sec{background:var(--pn);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px}
+#rc .sec h2{font-size:16px;margin:0}
+#rc .sec p{margin:0;font-size:13px;color:var(--mute)}
+#rc .inl{display:flex;gap:12px;align-items:center}
+#rc .idbox{font-size:18px;font-weight:700}
+#rc #auth{flex:1;overflow:hidden auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:28px 20px}
+#rc .hero{position:relative;display:grid;justify-items:center;text-align:center;gap:6px;max-width:340px}
+#rc .hero .logo{width:72px;height:72px;position:relative;z-index:1}
+#rc .hero h1{margin:6px 0 0;font-size:30px}
+#rc .hero p{margin:0;color:var(--mute);font-size:14px}
+#rc .waves{position:absolute;top:36px;left:50%;width:72px;height:72px;margin:-36px 0 0 -36px}
+#rc .waves i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--me);opacity:0;animation:wv 3.6s ease-out infinite}
+#rc .waves i:nth-child(2){animation-delay:1.2s}
+#rc .waves i:nth-child(3){animation-delay:2.4s}
 @keyframes wv{0%{transform:scale(.8);opacity:.5}100%{transform:scale(3.4);opacity:0}}
-@media(prefers-reduced-motion:reduce){.waves i{animation:none}}
-.card{position:relative;z-index:1;width:100%;max-width:380px;background:var(--pn);border:1px solid var(--line);border-radius:22px;padding:20px;display:grid;gap:12px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);padding:4px;border-radius:14px}
-.tabs button{border:0;background:transparent;border-radius:10px}
-.tabs button.act{background:var(--pn);font-weight:700;box-shadow:0 1px 3px rgb(0 0 0/.15)}
+@media(prefers-reduced-motion:reduce){#rc .waves i{animation:none}}
+#rc .card{position:relative;z-index:1;width:100%;max-width:380px;background:var(--pn);border:1px solid var(--line);border-radius:22px;padding:20px;display:grid;gap:12px}
+#rc .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);padding:4px;border-radius:14px}
+#rc .tabs button{border:0;background:transparent;border-radius:10px}
+#rc .tabs button.act{background:var(--pn);font-weight:700;box-shadow:0 1px 3px rgb(0 0 0/.15)}
+#rc #rcErr{background:var(--bad);color:#fff;padding:8px 14px;font-size:13px}
+body:has(>#rc){margin:0}
 </style>
-</head>
-<body>
+</head><body>
+<div id="rc">
+<div id="rcErr" hidden role="alert"></div>
 <main id="auth">
   <div class="hero">
     <div class="waves" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -161,8 +162,8 @@ body.in #auth{display:none}
     <select id="route" aria-label="Enviar por"><option value="auto">Automático</option><option value="net">Só internet</option><option value="rf">Só rádio</option><option value="both">Os dois</option></select></div>
   <div class="inp"><input id="txt" autocomplete="off" maxlength="500" enterkeyhint="send" placeholder="Digite uma mensagem" aria-label="Mensagem"><button class="pri send" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z"/></svg></button></div>
 </form>
-<script>
-const $=s=>document.querySelector(s),log=$('#log'),B=document.body,enc=new TextEncoder();
+</div><script>addEventListener('error',e=>{const b=document.getElementById('rcErr');if(b){b.hidden=false;b.textContent='Erro no app: '+e.message+' (linha '+e.lineno+')'}});
+const R=document.getElementById('rc'),$=s=>R.querySelector(s),log=$('#log'),B=R,enc=new TextEncoder();
 const ls={g:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},
  s:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},
  r:k=>{try{localStorage.removeItem(k)}catch(e){}}};
@@ -193,7 +194,6 @@ function bubble(m,me,via,ts){
   d.append(b,v);return d;
 }
 
-// ---------- recebimento (comum aos dois canais) ----------
 function clean(o){
   if(!o||typeof o!=='object')return null;
   const s=(v,n)=>typeof v==='string'?v.slice(0,n):'';
@@ -211,7 +211,6 @@ function receive(raw,via){
   incoming(m,via);
 }
 
-// ---------- internet (reconecta sozinha) ----------
 function wsStop(){
   wsWant=false;clearTimeout(wsTimer);
   if(ws){ws.onclose=null;try{ws.close()}catch(e){}}
@@ -239,7 +238,6 @@ function wsOpen(){
 $('#btNet').onclick=()=>{wsTry=0;wsOpen()};
 addEventListener('online',()=>{if(wsWant&&!wsOk){wsTry=0;wsOpen()}});
 
-// ---------- rádio (módulo LoRa/serial via Web Serial) ----------
 async function rfStop(msg,fromLoop){
   const p=port;port=null;rfOk=false;chip('#chRf',false);
   try{await rd?.cancel()}catch(e){}
@@ -278,7 +276,6 @@ async function sendRf(m){
 }
 if(!('serial' in navigator)){const b=$('#btRf');b.disabled=true;b.textContent='Rádio indisponível neste navegador (use Chrome ou Edge)'}
 
-// ---------- envio ----------
 $('#f').onsubmit=async e=>{
   e.preventDefault();
   const t=$('#txt').value.trim();if(!t||!acc)return;
@@ -292,5 +289,173 @@ $('#f').onsubmit=async e=>{
   seen.add(m.i);addMsg(cur,m,true,via);$('#txt').value='';
 };
 
-// ---------- contas ----------
 const loadDb=()=>ls.g('rc_db',null)||{n:1,a:[]};
+const saveDb=d=>ls.s('rc_db',d);
+async function hashPw(pw,salt,v){
+  if(!v)return hex(await crypto.subtle.digest('SHA-256',enc.encode(salt+pw)));
+  const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:120000,hash:'SHA-256'},k,256));
+}
+async function setPw(a,pw){a.v=2;a.salt=rnd(16);a.hash=await hashPw(pw,a.salt,2)}
+const checkPw=async(a,pw)=>a.hash===await hashPw(pw,a.salt,a.v);
+const nickOk=n=>/^[a-z0-9_]{3,16}$/i.test(n);
+const taken=(db,n,skip)=>db.a.some(a=>a.id!==skip&&a.nick.toLowerCase()===n.toLowerCase());
+function setMode(m){
+  amode=m;
+  $('#tabNew').classList.toggle('act',m==='new');$('#tabIn').classList.toggle('act',m==='in');
+  $('#fName').style.display=$('#fPass2').style.display=m==='new'?'':'none';
+  $('#aGo').textContent=m==='new'?'Criar conta':'Entrar';$('#aErr').textContent='';
+}
+$('#tabNew').onclick=()=>setMode('new');$('#tabIn').onclick=()=>setMode('in');
+for(const id of['aName','aNick','aPass','aPass2'])$('#'+id).onkeydown=e=>{if(e.key==='Enter')$('#aGo').click()};
+
+function enter(a){
+  acc=a;ls.s('rc_s',a.id);B.classList.add('in');
+  $('#pId').textContent='ID #'+a.id;$('#pAv').replaceChildren(avatar(a.name,a.id,'big'));
+  $('#pName').value=a.name;$('#pNick').value=a.nick;$('#pNew').value=$('#pCur').value='';$('#pErr').textContent='';
+  cts=ls.g('rc_c_'+a.id,[]);hist=ls.g('rc_h_'+a.id,{});unread={};openChat('room');
+  sys('Olá, '+a.name+'! Seu ID é #'+a.id+'. Abra Ajustes para ligar a internet e/ou o rádio.');
+}
+$('#aGo').onclick=async()=>{
+  const err=$('#aErr'),btn=$('#aGo');err.textContent='';
+  const nick=$('#aNick').value.trim(),pw=$('#aPass').value,db=loadDb();
+  if(!nickOk(nick)){err.textContent='Apelido: 3 a 16 letras, números ou _.';return}
+  if(!window.crypto||!crypto.subtle){err.textContent='Abra o app em HTTPS ou como arquivo local.';return}
+  btn.disabled=true;
+  try{
+    if(amode==='new'){
+      const name=$('#aName').value.trim();
+      if(!name){err.textContent='Digite seu nome.';return}
+      if(pw.length<6){err.textContent='A senha precisa ter 6 caracteres ou mais.';return}
+      if(pw!==$('#aPass2').value){err.textContent='As senhas não conferem.';return}
+      if(taken(db,nick)){err.textContent='Esse apelido já existe. Escolha outro.';return}
+      const a={id:String(db.n++).padStart(6,'0'),name,nick};await setPw(a,pw);db.a.push(a);
+      if(!saveDb(db)){err.textContent='Não foi possível salvar a conta neste navegador.';return}
+      enter(a);
+    }else{
+      const a=db.a.find(x=>x.nick.toLowerCase()===nick.toLowerCase());
+      if(!a||!await checkPw(a,pw)){err.textContent='Apelido ou senha incorretos.';return}
+      if(!a.v){await setPw(a,pw);saveDb(db)}
+      enter(a);
+    }
+    $('#aPass').value=$('#aPass2').value='';
+  }finally{btn.disabled=false}
+};
+$('#pSave').onclick=async()=>{
+  const err=$('#pErr');err.textContent='';
+  const name=$('#pName').value.trim(),nick=$('#pNick').value.trim(),np=$('#pNew').value;
+  const db=loadDb(),a=db.a.find(x=>x.id===acc.id);
+  if(!a||!await checkPw(a,$('#pCur').value)){err.textContent='Senha atual incorreta.';return}
+  if(!name){err.textContent='Digite seu nome.';return}
+  if(!nickOk(nick)){err.textContent='Apelido: 3 a 16 letras, números ou _.';return}
+  if(taken(db,nick,a.id)){err.textContent='Esse apelido já existe.';return}
+  if(np&&np.length<6){err.textContent='A nova senha precisa ter 6 caracteres ou mais.';return}
+  a.name=name;a.nick=nick;await setPw(a,np||$('#pCur').value);
+  if(!saveDb(db)){err.textContent='Não foi possível salvar.';return}
+  acc=a;$('#pAv').replaceChildren(avatar(a.name,a.id,'big'));$('#pNew').value=$('#pCur').value='';
+  sys('Perfil atualizado.');
+};
+$('#pOut').onclick=async()=>{
+  clearTimeout(saveT);saveHist();ls.r('rc_s');wsStop();
+  if(port)await rfStop();
+  acc=null;cts=[];hist={};unread={};badge();log.replaceChildren();
+  B.classList.remove('in','cts','set');setMode('in');
+};
+
+const saveCts=()=>acc&&ls.s('rc_c_'+acc.id,cts);
+const saveHist=()=>acc&&ls.s('rc_h_'+acc.id,hist);
+const ctOf=id=>cts.find(c=>c.id===id);
+function badge(){
+  const n=Object.values(unread).reduce((a,b)=>a+b,0);
+  $('#btCts').dataset.n=n;document.title=(n?'('+n+') ':'')+'RadioChat';
+}
+function openChat(k){
+  cur=k;unread[k]=0;badge();
+  const c=ctOf(k),nm=k==='room'?'Sala '+room():c?c.name:'#'+k;
+  $('#title').textContent=nm;
+  $('#sub').textContent=k==='room'?'Conversa em grupo':c&&c.nick?'@'+c.nick+' · #'+k:'#'+k;
+  $('#av').replaceChildren(avatar(k==='room'?'#':nm,k,k==='room'?'grp':''));
+  const f=document.createDocumentFragment();
+  (hist[k]||[]).forEach(x=>{if(k!=='room'||x.m.r===room())f.append(bubble(x.m,x.me,x.via,x.ts))});
+  log.replaceChildren(f);B.classList.remove('cts','set');toEnd();
+}
+function addMsg(k,m,me,via){
+  const ts=Date.now(),h=hist[k]=hist[k]||[];
+  h.push({m,me,via,ts});if(h.length>200)h.shift();
+  clearTimeout(saveT);saveT=setTimeout(saveHist,400);
+  if(k===cur&&!B.classList.contains('cts')&&!B.classList.contains('set')){
+    const e=me||near();log.append(bubble(m,me,via,ts));if(e)toEnd();
+  }else if(!me){unread[k]=(unread[k]||0)+1;badge();renderCts()}
+}
+function incoming(m,via){
+  let k='room';
+  if(m.to){
+    k=m.u;const c=ctOf(k);
+    if(!c){cts.push({id:k,nick:m.f,name:m.n});saveCts()}
+    else if(c.pending||c.nick!==m.f||c.name!==m.n){Object.assign(c,{nick:m.f,name:m.n});delete c.pending;saveCts()}
+  }
+  addMsg(k,m,false,via);
+}
+function renderCts(){
+  const f=document.createDocumentFragment();
+  [{id:'room',t:'Sala '+room(),s:'Conversa em grupo'}].concat(cts.map(c=>({id:c.id,t:c.name,s:c.nick?'@'+c.nick+' #'+c.id:'#'+c.id+' (aguardando resposta)',rm:1}))).forEach(x=>{
+    const d=document.createElement('div');d.className='ct';
+    const b=document.createElement('button');b.className='ctb';
+    const t=document.createElement('span');t.className='ctt';t.textContent=x.t;
+    const sub=document.createElement('span');sub.className='ctsub';sub.textContent=x.s;
+    const tx=document.createElement('span');tx.className='cttx';tx.append(t,sub);
+    b.append(avatar(x.id==='room'?'#':x.t,x.id,x.id==='room'?'grp':''),tx);
+    if(unread[x.id]){const u=document.createElement('span');u.className='bdg';u.textContent=unread[x.id];b.append(u)}
+    b.onclick=()=>openChat(x.id);d.append(b);
+    if(x.rm){
+      const r=document.createElement('button');r.textContent='Remover';
+      r.onclick=()=>{
+        if(!r.dataset.ok){r.dataset.ok=1;r.textContent='Confirmar?';return}
+        cts=cts.filter(c=>c.id!==x.id);delete hist[x.id];delete unread[x.id];saveCts();saveHist();badge();
+        if(cur===x.id){cur='room';$('#title').textContent='Sala '+room()}renderCts();
+      };
+      d.append(r);
+    }
+    f.append(d);
+  });
+  $('#ctList').replaceChildren(f);
+}
+$('#btCts').onclick=()=>{renderCts();$('#cErr').textContent='';B.classList.remove('set');B.classList.add('cts')};
+$('#cBack').onclick=()=>openChat(cur);
+$('#btSet').onclick=()=>B.classList.contains('set')?openChat(cur):B.classList.add('set');
+$('#setBack').onclick=()=>openChat(cur);
+$('#room').addEventListener('change',()=>{if(cur==='room')openChat('room')});
+$('#cQ').onkeydown=e=>{if(e.key==='Enter')$('#cAdd').click()};
+$('#cAdd').onclick=()=>{
+  const err=$('#cErr');err.textContent='';
+  const q=$('#cQ').value.trim().replace(/^[#@]/,'');if(!q)return;
+  const db=loadDb();let f;
+  if(/^\d{1,6}$/.test(q)){
+    const id=q.padStart(6,'0'),a=db.a.find(x=>x.id===id);
+    f=a?{id,nick:a.nick,name:a.name}:{id,nick:'',name:'ID '+id,pending:true};
+  }else{
+    const ql=q.toLowerCase();
+    let r=db.a.filter(x=>x.nick.toLowerCase()===ql);
+    if(!r.length)r=db.a.filter(x=>x.name.toLowerCase()===ql);
+    if(!r.length&&ql.length>1)r=db.a.filter(x=>x.name.toLowerCase().includes(ql));
+    if(r.length>1){err.textContent='Várias pessoas encontradas. Use o ID (ex.: 000001).';return}
+    if(!r.length){err.textContent='Não encontrei "'+q+'" neste aparelho. Adicione pelo ID, por exemplo 000001.';return}
+    f={id:r[0].id,nick:r[0].nick,name:r[0].name};
+  }
+  if(f.id===acc.id){err.textContent='Esse é o seu próprio perfil.';return}
+  if(ctOf(f.id)){err.textContent='Essa pessoa já está nos seus contatos.';return}
+  cts.push(f);saveCts();$('#cQ').value='';renderCts();
+};
+addEventListener('pagehide',()=>{clearTimeout(saveT);saveHist()});
+
+const warn=t=>{const b=$('#rcErr');b.hidden=false;b.textContent=t};
+if(!window.crypto||!crypto.subtle)warn('Este site não está em HTTPS. Sem HTTPS não dá para criar conta nem entrar.');
+else if(!ls.s('rc_t',1))warn('O navegador bloqueou o armazenamento. Se o app está dentro de outra página, abra o endereço dele direto.');
+else ls.r('rc_t');
+(()=>{
+  const db=loadDb(),a=db.a.find(x=>x.id===ls.g('rc_s',null));
+  if(a)enter(a);else setMode(db.a.length?'in':'new');
+})();
+</script>
+</body>
+</html>
