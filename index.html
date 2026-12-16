@@ -1,9 +1,13 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141d25" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Chat por internet ou por sinal de rádio (LoRa).">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230e7c6b'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M20 24a12 12 0 0 0 0 16M44 24a12 12 0 0 1 0 16'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='5' fill='%23fff'/%3E%3C/svg%3E">
 <title>RadioChat</title>
 <meta name="claude:search" content="App de chat que envia mensagens por internet (WebSocket) ou por sinal de rádio (módulo LoRa via porta serial). Mostra o estado de cada canal, histórico de mensagens e escolha de rota. Parecido com Meshtastic ou um WhatsApp com antena.">
 <style>
@@ -11,10 +15,14 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0c1319;--pn:#141d25;--ink:#e6edf2;--mute:#8ea0ae;--line:#223039;--me:#0f8070;--them:#1a252e;--net:#6ea8ff;--rf:#f5a84a;--ok:#4ade80;--dot:#1b2831}}
 *{box-sizing:border-box}
 html{height:100%;background:var(--bg)}
-body{height:100%;margin:0 auto;max-width:780px;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.4 ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif;padding-top:env(safe-area-inset-top);border-inline:1px solid var(--line)}
+body{height:100%;height:100dvh;margin:0 auto;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;max-width:780px;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.4 ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif;padding-top:env(safe-area-inset-top);border-inline:1px solid var(--line)}
 button,select,input{font:inherit;color:inherit}
 button{border:1px solid var(--line);background:var(--pn);border-radius:12px;padding:9px 14px;cursor:pointer;min-height:40px}
+button{touch-action:manipulation}
 button:active{transform:scale(.97)}
+button:disabled{opacity:.5;cursor:not-allowed}
+#btCts{position:relative}
+#btCts:not([data-n="0"])::after{content:attr(data-n);position:absolute;top:-5px;right:-5px;background:var(--rf);color:#000;border-radius:99px;font-size:11px;font-weight:700;padding:0 6px}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--net);outline-offset:2px}
 button.pri{background:var(--me);color:var(--meink);border-color:var(--me);font-weight:600}
 input,select{border:1px solid var(--line);background:var(--pn);border-radius:12px;padding:10px 12px;min-width:0;min-height:44px}
@@ -38,7 +46,7 @@ header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var
 .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
 .av.grp{background:var(--me)!important}
 .av.big{width:56px;height:56px;font-size:22px}
-#log{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:6px;background-image:radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:18px 18px}
+#log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px;display:flex;flex-direction:column;gap:6px;background-image:radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:18px 18px}
 .m{max-width:80%;padding:8px 12px 6px;border-radius:18px 18px 18px 6px;background:var(--them);border:1px solid var(--line);align-self:flex-start;overflow-wrap:anywhere}
 .m.me{background:var(--me);color:var(--meink);border-color:var(--me);border-radius:18px 18px 6px 18px;align-self:flex-end}
 .who{font-size:12px;font-weight:700;margin-bottom:1px}
@@ -147,171 +155,142 @@ body.in #auth{display:none}
     <div class="row"><button class="pri" id="pSave">Salvar perfil</button><button id="pOut">Sair da conta</button></div>
   </div>
 </section>
-<div id="log" aria-live="polite"></div>
+<div id="log"></div>
 <form id="f">
   <div class="routeRow"><span>Enviar por</span>
     <select id="route" aria-label="Enviar por"><option value="auto">Automático</option><option value="net">Só internet</option><option value="rf">Só rádio</option><option value="both">Os dois</option></select></div>
-  <div class="inp"><input id="txt" autocomplete="off" placeholder="Digite uma mensagem" aria-label="Mensagem"><button class="pri send" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z"/></svg></button></div>
+  <div class="inp"><input id="txt" autocomplete="off" maxlength="500" enterkeyhint="send" placeholder="Digite uma mensagem" aria-label="Mensagem"><button class="pri send" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z"/></svg></button></div>
 </form>
 <script>
-const $=s=>document.querySelector(s);
-const log=$('#log');
+const $=s=>document.querySelector(s),log=$('#log'),B=document.body,enc=new TextEncoder();
+const ls={g:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},
+ s:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},
+ r:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const rnd=n=>hex(crypto.getRandomValues(new Uint8Array(n)));
+const dev=ls.g('rc_dev',null)||(d=>(ls.s('rc_dev',d),d))(rnd(3));
 const seen=new Set();
-let ws=null, port=null, writer=null, wsOk=false, rfOk=false;
-const myId=Math.random().toString(36).slice(2,8);
+let acc=null,cts=[],hist={},unread={},cur='room',amode='new',seq=0,saveT=0;
+let ws=null,wsOk=false,wsWant=false,wsTry=0,wsTimer=0;
+let port=null,writer=null,rd=null,loop=null,rfOk=false;
 
-// preferências (com proteção caso o armazenamento esteja bloqueado)
-try{ $('#wsUrl').value=localStorage.getItem('rc_ws')||''; }catch(e){}
-$('#wsUrl').onchange=()=>{try{localStorage.setItem('rc_ws',$('#wsUrl').value)}catch(e){}};
-
-function sys(t){const d=document.createElement('div');d.className='sys';d.textContent=t;log.append(d);log.scrollTop=log.scrollHeight}
-function render(m,me,via,ts){
+for(const [id,k] of [['wsUrl','rc_ws'],['room','rc_room'],['baud','rc_baud']]){
+  const e=$('#'+id),v=ls.g(k,null);if(v!=null)e.value=v;e.addEventListener('change',()=>ls.s(k,e.value));
+}
+const room=()=>$('#room').value.trim().slice(0,30)||'geral';
+const chip=(id,on)=>$(id).classList.toggle('on',on);
+const near=()=>log.scrollHeight-log.scrollTop-log.clientHeight<80;
+const toEnd=()=>{log.scrollTop=log.scrollHeight};
+const hh=id=>((parseInt(id,10)||0)*47)%360;
+function sys(t){const d=document.createElement('div');d.className='sys';d.textContent=t;log.append(d);toEnd()}
+function avatar(n,id,c){const a=document.createElement('span');a.className='av '+(c||'');a.textContent=([...(n||'?').trim()][0]||'?').toUpperCase();a.style.background=`hsl(${hh(id)} 50% 40%)`;return a}
+function bubble(m,me,via,ts){
   const d=document.createElement('div');d.className='m'+(me?' me':'');
-  if(!me&&cur==='room'){const w=document.createElement('div');w.className='who';w.textContent=(m.n||m.f)+' · @'+m.f;w.style.color='hsl('+hh(m.u)+' 60% 50%)';d.append(w)}
+  if(!me&&cur==='room'){const w=document.createElement('div');w.className='who';w.textContent=(m.n||m.f)+' · @'+m.f;w.style.color=`hsl(${hh(m.u)} 60% 50%)`;d.append(w)}
   const b=document.createElement('div');b.textContent=m.t;
   const v=document.createElement('div');v.className='meta '+(via==='rf'?'rf':'net');
-  const tm=ts?new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
-  v.textContent=(tm?tm+' · ':'')+(via==='rf'?'rádio':'internet');
-  d.append(b,v);log.append(d);log.scrollTop=log.scrollHeight;
+  v.textContent=(ts?new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · ':'')+(via==='rf'?'rádio':'internet');
+  d.append(b,v);return d;
 }
-function setChip(id,on){$(id).classList.toggle('on',on)}
 
 // ---------- recebimento (comum aos dois canais) ----------
+function clean(o){
+  if(!o||typeof o!=='object')return null;
+  const s=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+  const m={i:s(o.i,24),f:s(o.f,16),u:s(o.u,6),n:s(o.n,30),r:s(o.r,30),t:s(o.t,1000)};
+  if(o.to!==undefined){m.to=s(o.to,6);if(!/^\d{6}$/.test(m.to))return null}
+  if(!m.i||!m.t||!m.f||!/^\d{6}$/.test(m.u))return null;
+  m.n=m.n||m.f;return m;
+}
 function receive(raw,via){
-  let m;try{m=JSON.parse(raw)}catch(e){return}
-  if(!acc||!m||!m.i||!m.t||seen.has(m.i))return;
-  if(m.to){if(m.to!==acc.id)return}else if(m.r!==$('#room').value)return;
-  seen.add(m.i);
-  if(m.i.startsWith(myId))return;
+  let o;try{o=JSON.parse(raw)}catch(e){return}
+  const m=clean(o);
+  if(!acc||!m||seen.has(m.i)||m.i.startsWith(dev))return;
+  if(m.to){if(m.to!==acc.id||m.u===acc.id)return}else if(m.r!==room())return;
+  seen.add(m.i);if(seen.size>2000)seen.delete(seen.values().next().value);
   incoming(m,via);
 }
 
-// ---------- internet ----------
-$('#btNet').onclick=()=>{
-  const url=$('#wsUrl').value.trim();
-  if(!url){sys('Informe o endereço do servidor (wss://...).');return}
-  if(ws)ws.close();
-  try{ws=new WebSocket(url)}catch(e){sys('Endereço inválido.');return}
-  ws.onopen=()=>{wsOk=true;setChip('#chNet',true);sys('Internet conectada.')};
-  ws.onclose=()=>{wsOk=false;setChip('#chNet',false);sys('Internet desconectada.')};
-  ws.onerror=()=>sys('Não foi possível conectar ao servidor.');
-  ws.onmessage=e=>receive(e.data,'net');
-};
+// ---------- internet (reconecta sozinha) ----------
+function wsStop(){
+  wsWant=false;clearTimeout(wsTimer);
+  if(ws){ws.onclose=null;try{ws.close()}catch(e){}}
+  ws=null;wsOk=false;chip('#chNet',false);
+}
+function wsOpen(){
+  clearTimeout(wsTimer);
+  let u=$('#wsUrl').value.trim();
+  if(!u){sys('Informe o endereço do servidor (wss://...).');return}
+  if(!/^wss?:\/\//i.test(u))u='wss://'+u;
+  if(location.protocol==='https:'&&/^ws:/i.test(u)){sys('Este site usa HTTPS: o servidor precisa começar com wss://');return}
+  wsWant=true;
+  if(ws){ws.onclose=null;try{ws.close()}catch(e){}}
+  let w;try{w=ws=new WebSocket(u)}catch(e){wsWant=false;sys('Endereço inválido.');return}
+  w.onopen=()=>{wsOk=true;wsTry=0;chip('#chNet',true);sys('Internet conectada.')};
+  w.onmessage=e=>{if(typeof e.data==='string')receive(e.data,'net')};
+  w.onclose=()=>{
+    if(w!==ws)return;
+    const was=wsOk;wsOk=false;chip('#chNet',false);
+    if(was)sys('Internet desconectada. Tentando reconectar...');
+    else if(!wsTry)sys('Não foi possível conectar. Vou tentar de novo.');
+    if(wsWant)wsTimer=setTimeout(wsOpen,Math.min(30000,1000*2**wsTry++));
+  };
+}
+$('#btNet').onclick=()=>{wsTry=0;wsOpen()};
+addEventListener('online',()=>{if(wsWant&&!wsOk){wsTry=0;wsOpen()}});
 
 // ---------- rádio (módulo LoRa/serial via Web Serial) ----------
-$('#btRf').onclick=async()=>{
-  if(!('serial' in navigator)){sys('Este navegador não suporta Web Serial. Use Chrome ou Edge no computador ou no Android.');return}
-  try{
-    port=await navigator.serial.requestPort();
-    await port.open({baudRate:+$('#baud').value||115200});
-    writer=port.writable.getWriter();
-    rfOk=true;setChip('#chRf',true);sys('Rádio conectado.');
-    readLoop();
-  }catch(e){sys('Rádio não conectado: '+e.message)}
-};
-async function readLoop(){
-  const dec=new TextDecoder();let buf='';
-  const reader=port.readable.getReader();
-  try{
-    while(true){
-      const {value,done}=await reader.read();
-      if(done)break;
-      buf+=dec.decode(value,{stream:true});
-      let i;
-      while((i=buf.indexOf('\n'))>=0){
-        const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
-        const s=line.indexOf('{');
-        if(s>=0)receive(line.slice(s),'rf');
-      }
-    }
-  }catch(e){}
-  reader.releaseLock();rfOk=false;setChip('#chRf',false);sys('Rádio desconectado.');
+async function rfStop(msg,fromLoop){
+  const p=port;port=null;rfOk=false;chip('#chRf',false);
+  try{await rd?.cancel()}catch(e){}
+  if(!fromLoop)try{await loop}catch(e){}
+  try{writer?.releaseLock()}catch(e){}writer=null;
+  try{await p?.close()}catch(e){}
+  if(msg)sys(msg);
 }
+$('#btRf').onclick=async()=>{
+  try{
+    if(port)await rfStop();
+    const p=await navigator.serial.requestPort();
+    await p.open({baudRate:+$('#baud').value||115200});
+    port=p;writer=p.writable.getWriter();rfOk=true;chip('#chRf',true);sys('Rádio conectado.');
+    loop=readLoop(p);
+  }catch(e){if(e.name!=='NotFoundError')sys('Rádio não conectado: '+e.message)}
+};
+async function readLoop(p){
+  const dec=new TextDecoder();let buf='';rd=p.readable.getReader();
+  try{for(;;){
+    const{value,done}=await rd.read();if(done)break;
+    buf+=dec.decode(value,{stream:true});
+    let i;while((i=buf.indexOf('\n'))>=0){
+      const l=buf.slice(0,i);buf=buf.slice(i+1);
+      const j=l.indexOf('{');if(j>=0)receive(l.slice(j).trim(),'rf');
+    }
+    if(buf.length>2000)buf='';
+  }}catch(e){}
+  try{rd.releaseLock()}catch(e){}rd=null;
+  if(port===p)await rfStop('Rádio desconectado.',true);
+}
+async function sendRf(m){
+  const l=enc.encode(JSON.stringify(m)+'\n');
+  if(l.length>230){sys('Mensagem longa demais para o rádio (limite de ~230 bytes no total).');return false}
+  try{await writer.write(l);return true}catch(e){sys('Falha ao enviar pelo rádio.');return false}
+}
+if(!('serial' in navigator)){const b=$('#btRf');b.disabled=true;b.textContent='Rádio indisponível neste navegador (use Chrome ou Edge)'}
 
 // ---------- envio ----------
-async function sendRf(m){
-  const line=JSON.stringify(m)+'\n';
-  if(new TextEncoder().encode(line).length>230){sys('Mensagem longa demais para o rádio (máx. ~200 caracteres).');return false}
-  await writer.write(new TextEncoder().encode(line));return true;
-}
 $('#f').onsubmit=async e=>{
   e.preventDefault();
-  const t=$('#txt').value.trim();if(!t)return;
-  const m={i:myId+Date.now().toString(36),f:acc.nick,u:acc.id,n:acc.name,r:$('#room').value,to:cur==='room'?undefined:cur,t};
-  const mode=$('#route').value;
-  let via=null;
-  const useNet=(mode==='net'||mode==='both'||(mode==='auto'&&wsOk));
-  const useRf=(mode==='rf'||mode==='both'||(mode==='auto'&&!wsOk&&rfOk));
-  if(useNet){ if(wsOk){ws.send(JSON.stringify(m));via='net'} else sys('Internet desconectada.') }
-  if(useRf){ if(rfOk){ if(await sendRf(m))via=via||'rf' } else sys('Rádio desconectado.') }
-  if(!via){sys('Mensagem não enviada: nenhum canal disponível.');return}
+  const t=$('#txt').value.trim();if(!t||!acc)return;
+  const m={i:dev+Date.now().toString(36)+(seq++).toString(36),f:acc.nick,u:acc.id,n:acc.name,r:room(),t};
+  if(cur!=='room')m.to=cur;
+  const rt=$('#route').value;let via=null;
+  const net=rt==='net'||rt==='both'||(rt==='auto'&&wsOk),rf=rt==='rf'||rt==='both'||(rt==='auto'&&!wsOk&&rfOk);
+  if(net){if(wsOk){try{ws.send(JSON.stringify(m));via='net'}catch(x){sys('Falha ao enviar pela internet.')}}else sys('Internet desconectada.')}
+  if(rf){if(rfOk){if(await sendRf(m))via=via||'rf'}else sys('Rádio desconectado.')}
+  if(!via){if(!net&&!rf)sys('Nenhum canal conectado. Abra Ajustes para conectar.');return}
   seen.add(m.i);addMsg(cur,m,true,via);$('#txt').value='';
 };
 
 // ---------- contas ----------
-let acc=null, mode='new';
-const loadDb=()=>{try{return JSON.parse(localStorage.getItem('rc_db'))||{n:1,a:[]}}catch(e){return{n:1,a:[]}}};
-const saveDb=d=>{try{localStorage.setItem('rc_db',JSON.stringify(d));return true}catch(e){return false}};
-async function hashPw(pw,salt){
-  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+pw));
-  return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('');
-}
-const nickOk=n=>/^[a-z0-9_]{3,16}$/i.test(n);
-const taken=(db,n,skip)=>db.a.some(a=>a.id!==skip&&a.nick.toLowerCase()===n.toLowerCase());
-
-function setMode(m){
-  mode=m;
-  $('#tabNew').classList.toggle('act',m==='new');$('#tabIn').classList.toggle('act',m==='in');
-  $('#fName').style.display=$('#fPass2').style.display=m==='new'?'':'none';
-  $('#aGo').textContent=m==='new'?'Criar conta':'Entrar';
-  $('#aErr').textContent='';
-}
-$('#tabNew').onclick=()=>setMode('new');
-$('#tabIn').onclick=()=>setMode('in');
-
-function enter(a){
-  acc=a;try{localStorage.setItem('rc_s',a.id)}catch(e){}
-  document.body.classList.add('in');
-  $('#pId').textContent='ID #'+a.id;$('#pAv').replaceChildren(avatar(a.name,a.id,'big'));$('#pName').value=a.name;$('#pNick').value=a.nick;
-  $('#pNew').value=$('#pCur').value='';$('#pErr').textContent='';
-  loadAcc();openChat('room');
-  sys('Olá, '+a.name+'! Seu ID é #'+a.id+'. Abra "Conexões" para ligar a internet e/ou o rádio.');
-}
-
-$('#aGo').onclick=async()=>{
-  const err=$('#aErr');err.textContent='';
-  const nick=$('#aNick').value.trim(),pw=$('#aPass').value,db=loadDb();
-  if(!nickOk(nick)){err.textContent='Apelido: 3 a 16 letras, números ou _.';return}
-  if(!window.crypto||!crypto.subtle){err.textContent='Abra o app em HTTPS ou como arquivo local.';return}
-  if(mode==='new'){
-    const name=$('#aName').value.trim();
-    if(!name){err.textContent='Digite seu nome.';return}
-    if(pw.length<6){err.textContent='A senha precisa ter 6 caracteres ou mais.';return}
-    if(pw!==$('#aPass2').value){err.textContent='As senhas não conferem.';return}
-    if(taken(db,nick)){err.textContent='Esse apelido já existe. Escolha outro.';return}
-    const salt=Math.random().toString(36).slice(2);
-    const a={id:String(db.n++).padStart(6,'0'),name,nick,salt,hash:await hashPw(pw,salt)};
-    db.a.push(a);
-    if(!saveDb(db)){err.textContent='Não foi possível salvar a conta neste navegador.';return}
-    enter(a);
-  }else{
-    const a=db.a.find(x=>x.nick.toLowerCase()===nick.toLowerCase());
-    if(!a||a.hash!==await hashPw(pw,a.salt)){err.textContent='Apelido ou senha incorretos.';return}
-    enter(a);
-  }
-  $('#aPass').value=$('#aPass2').value='';
-};
-
-$('#pSave').onclick=async()=>{
-  const err=$('#pErr');err.textContent='';
-  const name=$('#pName').value.trim(),nick=$('#pNick').value.trim(),np=$('#pNew').value;
-  const db=loadDb(),a=db.a.find(x=>x.id===acc.id);
-  if(!a||a.hash!==await hashPw($('#pCur').value,a.salt)){err.textContent='Senha atual incorreta.';return}
-  if(!name){err.textContent='Digite seu nome.';return}
-  if(!nickOk(nick)){err.textContent='Apelido: 3 a 16 letras, números ou _.';return}
-  if(taken(db,nick,a.id)){err.textContent='Esse apelido já existe.';return}
-  if(np&&np.length<6){err.textContent='A nova senha precisa ter 6 caracteres ou mais.';return}
-  a.name=name;a.nick=nick;
-  if(np){a.salt=Math.random().toString(36).slice(2);a.hash=await hashPw(np,a.salt)}
-  if(!saveDb(db)){err.textContent='Não foi possível salvar.';return}
-  acc=a;$('#pAv').replaceChildren(avatar(a.name,a.id,'big'))
+const loadDb=()=>ls.g('rc_db',null)||{n:1,a:[]};
